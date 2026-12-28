@@ -31,25 +31,33 @@ jobs:
 
       - name: Check and select Xcode version
         run: |
+          set -euo pipefail
           echo "Default Xcode version:"
           xcodebuild -version
           echo "Available Xcode installations:"
-          ls -d /Applications/Xcode*.app
+          ls -d /Applications/Xcode*.app || true
 
-          for version in 16.2 16.1 16.0 16; do
-            if [ -d "/Applications/Xcode_${version}.app" ]; then
-              echo "Found Xcode ${version}. Selecting it."
-              sudo xcode-select -s "/Applications/Xcode_${version}.app/Contents/Developer"
-              break
-            fi
-          done
+          CURRENT_MAJOR="$(xcodebuild -version | awk '/Xcode/ {print $2}' | cut -d. -f1)"
+          if [ "${CURRENT_MAJOR}" -lt 16 ]; then
+            for candidate in $(ls -d /Applications/Xcode*.app 2>/dev/null | sort -Vr); do
+              DEV_DIR="${candidate}/Contents/Developer"
+              CANDIDATE_MAJOR="$(DEVELOPER_DIR="${DEV_DIR}" xcodebuild -version | awk '/Xcode/ {print $2}' | cut -d. -f1)"
+              if [ "${CANDIDATE_MAJOR}" -ge 16 ]; then
+                echo "Selecting ${candidate} (Xcode ${CANDIDATE_MAJOR}.x)"
+                sudo xcode-select -s "${DEV_DIR}"
+                break
+              fi
+            done
+          else
+            echo "Default Xcode (${CURRENT_MAJOR}.x) satisfies >= 16 requirement; keeping default."
+          fi
 
           echo "Selected Xcode version:"
           xcodebuild -version
 
           if [ "$(xcodebuild -version | awk '/Xcode/ {print $2}' | cut -d. -f1)" -lt 16 ]; then
-             echo "::error::Failed to select Xcode 16.x. The active version is still less than 16."
-             exit 1
+            echo "::error::Failed to select Xcode >= 16. The active version is still less than 16."
+            exit 1
           fi
 
       - name: Build .app and Create .dmg
