@@ -15,8 +15,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/GINNOV/swiftlibIFF.git",
       "state" : {
-        "branch" : "feat/safe-iff-core",
-        "revision" : "2ff3d3373682284680376ec0a9343c9f7b693431"
+        "revision" : "168590d4ffc4d4e80b05b9af6764746b09e69e95",
+        "version" : "1.0.0"
       }
     }
   ],
