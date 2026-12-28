@@ -1,5 +1,6 @@
 import Cocoa
 import QuickLookThumbnailing
+import SwiftLibIFF
 
 final class ThumbnailProvider: QLThumbnailProvider {
     override func provideThumbnail(
@@ -8,15 +9,7 @@ final class ThumbnailProvider: QLThumbnailProvider {
     ) {
         do {
             let data = try Data(contentsOf: request.fileURL, options: .mappedIfSafe)
-            let image: CGImage? = data.withUnsafeBytes { buffer in
-                guard let baseAddress = buffer.baseAddress else { return nil }
-                return iff_createSafeImageFromData(
-                    baseAddress.assumingMemoryBound(to: UInt8.self),
-                    data.count,
-                    true
-                )
-            }
-            guard let image else {
+            guard let image = IFFDecoder.createCGImage(from: data, withAlpha: true) else {
                 handler(nil, CocoaError(.fileReadCorruptFile))
                 return
             }

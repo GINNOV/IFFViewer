@@ -1,0 +1,24 @@
+{
+  "originHash" : "0d806c1ebb1e2d1cb99b61b8efb976d1703990191a81e9b9002e7ad5320b0d95",
+  "pins" : [
+    {
+      "identity" : "sparkle",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/sparkle-project/Sparkle.git",
+      "state" : {
+        "revision" : "7653e0fd5fedeac1951de8059ca891396f8b808c",
+        "version" : "2.11.1"
+      }
+    },
+    {
+      "identity" : "swiftlibiff",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/GINNOV/swiftlibIFF.git",
+      "state" : {
+        "revision" : "168590d4ffc4d4e80b05b9af6764746b09e69e95",
+        "version" : "1.0.0"
+      }
+    }
+  ],
+  "version" : 3
+}

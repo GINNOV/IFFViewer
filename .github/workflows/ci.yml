@@ -1,0 +1,116 @@
+name: CI
+
+# Public repository with a self-hosted Artic runner:
+# Restrict triggers to push and workflow_dispatch so untrusted external fork PRs
+# can never execute on the self-hosted runner. Pushes to branches in
+# GINNOV/IFFViewer automatically report status checks on open PRs.
+on:
+  push:
+    branches:
+      - "**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build (macOS)
+    if: github.repository == 'GINNOV/IFFViewer' && github.event_name != 'pull_request'
+    runs-on: [self-hosted, macOS, ARM64, artic]
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Pre-fetch Sparkle binary artifact
+        # Headless macOS LaunchDaemons hit a CFNetwork AppSSO XPC trap when xcodebuild
+        # downloads SPM binaryTargets via URLSession; pre-seeding SwiftPM's artifact cache
+        # via curl lets xcodebuild verify the checksum locally without triggering AppSSO.
+        run: |
+          SPARKLE_VERSION=$(python3 -c '
+          import json, os, re, subprocess
+          resolved = "IFFViewer.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved"
+          if os.path.exists(resolved):
+              with open(resolved) as f:
+                  pins = json.load(f)["pins"]
+              print(next(p["state"]["version"] for p in pins if p["identity"].lower() == "sparkle"))
+          else:
+              out = subprocess.check_output(
+                  ["git", "ls-remote", "--tags", "--refs", "https://github.com/sparkle-project/Sparkle.git"],
+                  text=True,
+              )
+              versions = []
+              for line in out.splitlines():
+                  tag = line.split("\t")[-1].removeprefix("refs/tags/")
+                  m = re.fullmatch(r"(2)\.(\d+)\.(\d+)", tag)
+                  if m:
+                      versions.append((tuple(int(x) for x in m.groups()), tag))
+              print(max(versions)[1])
+          ')
+          echo "Pre-fetching Sparkle ${SPARKLE_VERSION}"
+          URL="https://github.com/sparkle-project/Sparkle/releases/download/${SPARKLE_VERSION}/Sparkle-for-Swift-Package-Manager.zip"
+          CACHE_DIR="${HOME}/Library/Caches/org.swift.swiftpm/artifacts"
+          CACHE_KEY=$(printf '%s' "$URL" | sed 's/[^A-Za-z0-9]/_/g')
+          mkdir -p "$CACHE_DIR"
+          if [ ! -f "${CACHE_DIR}/${CACHE_KEY}" ]; then
+            curl -fsSL -o "${CACHE_DIR}/${CACHE_KEY}.tmp" "$URL"
+            mv "${CACHE_DIR}/${CACHE_KEY}.tmp" "${CACHE_DIR}/${CACHE_KEY}"
+          fi
+
+      - name: Build Debug (IFFViewer + IFFPreviewExtension + IFFThumbnailExtension)
+        run: |
+          xcodebuild build \
+            -project IFFViewer.xcodeproj \
+            -scheme IFFViewer \
+            -destination 'platform=macOS' \
+            -derivedDataPath "${RUNNER_TEMP}/DerivedData" \
+            -skipPackagePluginValidation \
+            -skipMacroValidation \
+            CODE_SIGN_IDENTITY="-" \
+            CODE_SIGNING_REQUIRED=NO \
+            DEVELOPMENT_TEAM=""
+
+      - name: Build Universal Release (IFFViewer + IFFPreviewExtension + IFFThumbnailExtension)
+        run: |
+          xcodebuild build \
+            -project IFFViewer.xcodeproj \
+            -scheme "IFFViewer - Release" \
+            -configuration Release \
+            -destination 'generic/platform=macOS' \
+            -derivedDataPath "${RUNNER_TEMP}/DerivedData" \
+            ARCHS="arm64 x86_64" \
+            ONLY_ACTIVE_ARCH=NO \
+            -skipPackagePluginValidation \
+            -skipMacroValidation \
+            CODE_SIGN_IDENTITY="-" \
+            CODE_SIGNING_REQUIRED=NO \
+            DEVELOPMENT_TEAM=""
+
+      - name: Verify Universal Binaries (arm64 + x86_64)
+        run: |
+          set -euo pipefail
+          APP="${RUNNER_TEMP}/DerivedData/Build/Products/Release/IFFViewer.app"
+          for bin in \
+            "${APP}/Contents/MacOS/IFFViewer" \
+            "${APP}/Contents/PlugIns/IFFPreviewExtension.appex/Contents/MacOS/IFFPreviewExtension" \
+            "${APP}/Contents/PlugIns/IFFThumbnailExtension.appex/Contents/MacOS/IFFThumbnailExtension"; do
+            if [ ! -f "$bin" ]; then
+              echo "Missing expected binary: $bin"
+              exit 1
+            fi
+            ARCHS_OUT="$(lipo -archs "$bin")"
+            echo "${bin}: ${ARCHS_OUT}"
+            if [[ "$ARCHS_OUT" != *arm64* || "$ARCHS_OUT" != *x86_64* ]]; then
+              echo "Expected universal binary (arm64 + x86_64), got '${ARCHS_OUT}' for ${bin}"
+              exit 1
+            fi
+          done

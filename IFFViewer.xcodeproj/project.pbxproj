@@ -14,6 +14,8 @@
 		ACCDF60B2E1BF55700BC736E /* AppKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = ACCDF60A2E1BF55700BC736E /* AppKit.framework */; };
 		B10000010000000000000001 /* IFFThumbnailExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B10000020000000000000002 /* IFFThumbnailExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		B10000030000000000000003 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = B10000040000000000000004 /* Sparkle */; };
+		B10000140000000000000014 /* SwiftLibIFF in Frameworks */ = {isa = PBXBuildFile; productRef = B10000130000000000000013 /* SwiftLibIFF */; };
+		B10000160000000000000016 /* SwiftLibIFF in Frameworks */ = {isa = PBXBuildFile; productRef = B10000150000000000000015 /* SwiftLibIFF */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -126,6 +128,7 @@
 				ACCDF60B2E1BF55700BC736E /* AppKit.framework in Frameworks */,
 				ACCDF6092E1BF54D00BC736E /* SwiftUI.framework in Frameworks */,
 				ACCDF6072E1BF54000BC736E /* QuickLook.framework in Frameworks */,
+				B10000140000000000000014 /* SwiftLibIFF in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -133,6 +136,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B10000160000000000000016 /* SwiftLibIFF in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -217,6 +221,7 @@
 			);
 			name = IFFPreviewExtension;
 			packageProductDependencies = (
+				B10000130000000000000013 /* SwiftLibIFF */,
 			);
 			productName = IFFPreviewExtension;
 			productReference = ACCDF5EC2E1BEEA800BC736E /* IFFPreviewExtension.appex */;
@@ -239,6 +244,7 @@
 			);
 			name = IFFThumbnailExtension;
 			packageProductDependencies = (
+				B10000150000000000000015 /* SwiftLibIFF */,
 			);
 			productName = IFFThumbnailExtension;
 			productReference = B10000020000000000000002 /* IFFThumbnailExtension.appex */;
@@ -279,6 +285,7 @@
 			productRefGroup = ACCDF5DA2E1BEE8600BC736E /* Products */;
 			packageReferences = (
 				B100000E000000000000000E /* XCRemoteSwiftPackageReference "Sparkle" */,
+				B10000120000000000000012 /* XCRemoteSwiftPackageReference "swiftlibIFF" */,
 			);
 			projectDirPath = "";
 			projectRoot = "";
@@ -555,7 +562,6 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_OBJC_BRIDGING_HEADER = "IFFPreviewExtension/IFFPreviewExtension-Bridging-Header.h";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;
 			};
@@ -586,7 +592,6 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_OBJC_BRIDGING_HEADER = "IFFPreviewExtension/IFFPreviewExtension-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
 			};
 			name = Release;
@@ -615,7 +620,6 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.theblifemovement.IFFViewer.ThumbnailExtension;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
-				SWIFT_OBJC_BRIDGING_HEADER = "IFFThumbnailExtension/IFFThumbnailExtension-Bridging-Header.h";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;
 			};
@@ -645,7 +649,6 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.theblifemovement.IFFViewer.ThumbnailExtension;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
-				SWIFT_OBJC_BRIDGING_HEADER = "IFFThumbnailExtension/IFFThumbnailExtension-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
 			};
 			name = Release;
@@ -700,6 +703,14 @@
 				minimumVersion = 2.7.1;
 			};
 		};
+		B10000120000000000000012 /* XCRemoteSwiftPackageReference "swiftlibIFF" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/GINNOV/swiftlibIFF.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.0.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -707,6 +718,16 @@
 			isa = XCSwiftPackageProductDependency;
 			package = B100000E000000000000000E /* XCRemoteSwiftPackageReference "Sparkle" */;
 			productName = Sparkle;
+		};
+		B10000130000000000000013 /* SwiftLibIFF */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B10000120000000000000012 /* XCRemoteSwiftPackageReference "swiftlibIFF" */;
+			productName = SwiftLibIFF;
+		};
+		B10000150000000000000015 /* SwiftLibIFF */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B10000120000000000000012 /* XCRemoteSwiftPackageReference "swiftlibIFF" */;
+			productName = SwiftLibIFF;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
