@@ -1,118 +1,32 @@
-# This workflow builds the IFFViewer application, packages it into a .dmg,
-# and publishes it as a GitHub Release.
-#
-# Trigger:
-# - Runs on a push to the 'master' branch ONLY if the commit message
-#   includes the string '#build-IFFPlugin'.
-# - Runs whenever triggered manually via 'workflow_dispatch'.
+# Builds IFFViewer, packages the universal DMG, and publishes a GitHub Release
+# on version tags, manual dispatch, or '#build-IFFPlugin' commits.
 
 name: Build and Release IFF QL Plugin DMG
 
 on:
   push:
-    branches: [ master ]
+    branches: [master]
+    tags: ['v*']
   workflow_dispatch:
 
-permissions:
-  contents: write
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build-and-release-dmg:
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '#build-IFFPlugin')
-    runs-on: macos-latest
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-
-      - name: Install create-dmg dependency
-        run: brew install create-dmg
-
-      - name: Check and select Xcode version
-        run: |
-          set -euo pipefail
-          echo "Default Xcode version:"
-          xcodebuild -version
-          echo "Available Xcode installations:"
-          ls -d /Applications/Xcode*.app || true
-
-          CURRENT_MAJOR="$(xcodebuild -version | awk '/Xcode/ {print $2}' | cut -d. -f1)"
-          if [ "${CURRENT_MAJOR}" -lt 16 ]; then
-            for candidate in $(ls -d /Applications/Xcode*.app 2>/dev/null | sort -Vr); do
-              DEV_DIR="${candidate}/Contents/Developer"
-              CANDIDATE_MAJOR="$(DEVELOPER_DIR="${DEV_DIR}" xcodebuild -version | awk '/Xcode/ {print $2}' | cut -d. -f1)"
-              if [ "${CANDIDATE_MAJOR}" -ge 16 ]; then
-                echo "Selecting ${candidate} (Xcode ${CANDIDATE_MAJOR}.x)"
-                sudo xcode-select -s "${DEV_DIR}"
-                break
-              fi
-            done
-          else
-            echo "Default Xcode (${CURRENT_MAJOR}.x) satisfies >= 16 requirement; keeping default."
-          fi
-
-          echo "Selected Xcode version:"
-          xcodebuild -version
-
-          if [ "$(xcodebuild -version | awk '/Xcode/ {print $2}' | cut -d. -f1)" -lt 16 ]; then
-            echo "::error::Failed to select Xcode >= 16. The active version is still less than 16."
-            exit 1
-          fi
-
-      - name: Build .app and Create .dmg
-        id: build_step
-        run: |
-          set -euo pipefail
-
-          cd distribution
-
-          chmod +x build_and_package.sh
-          chmod +x gendmg.sh
-
-          ./build_and_package.sh --project ../IFFViewer.xcodeproj --scheme "IFFViewer - Release" --configuration Release
-
-          cd ..
-
-          # Find the newest DMG file
-          DMG_FILE=$(find dist -name "IFFViewer-*_*.dmg" -type f -print0 | xargs -0 ls -t | head -n1)
-          if [ -z "$DMG_FILE" ]; then
-            echo "::error::Could not find the created DMG file in dist/."
-            exit 1
-          fi
-
-          FILENAME="$(basename "$DMG_FILE")"
-          VERSION_BUILD="${FILENAME#IFFViewer-}"
-          VERSION_BUILD="${VERSION_BUILD%.dmg}"
-          VERSION="${VERSION_BUILD%%_*}"
-          BUILD_NUMBER="${VERSION_BUILD#*_}"
-          if [ -z "$VERSION" ] || [ -z "$BUILD_NUMBER" ] || [ "$VERSION" = "$VERSION_BUILD" ]; then
-            echo "::error::Could not parse version and build number from DMG filename: $FILENAME"
-            exit 1
-          fi
-
-          echo "Found newest DMG: $DMG_FILE (version=${VERSION}, build=${BUILD_NUMBER})"
-          echo "DMG_FILE=$DMG_FILE" >> "$GITHUB_OUTPUT"
-          echo "VERSION=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "BUILD_NUMBER=$BUILD_NUMBER" >> "$GITHUB_OUTPUT"
-
-      - name: Publish GitHub Release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-
-          DMG_FILE="${{ steps.build_step.outputs.DMG_FILE }}"
-          VERSION="${{ steps.build_step.outputs.VERSION }}"
-          BUILD_NUMBER="${{ steps.build_step.outputs.BUILD_NUMBER }}"
-          TAG="v${VERSION}.${BUILD_NUMBER}"
-
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            echo "Release $TAG already exists; uploading updated DMG..."
-            gh release upload "$TAG" "$DMG_FILE" --clobber
-          else
-            echo "Creating release $TAG with $DMG_FILE..."
-            gh release create "$TAG" "$DMG_FILE" \
-              --title "IFFViewer ${VERSION} (Build ${BUILD_NUMBER})" \
-              --generate-notes
-          fi
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      startsWith(github.ref, 'refs/tags/v') ||
+      (github.event_name == 'push' && contains(github.event.head_commit.message, '#build-IFFPlugin'))
+    permissions:
+      contents: write
+    uses: GINNOV/littlethings/.github/workflows/reusable-macos-dmg-release.yml@master
+    with:
+      app_name: IFFViewer
+      project: IFFViewer.xcodeproj
+      scheme: "IFFViewer - Release"
+      publish_release: true
+    secrets:
+      SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+      SPARKLE_PUBLIC_KEY: ${{ secrets.SPARKLE_PUBLIC_KEY }}
